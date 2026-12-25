@@ -136,7 +136,7 @@ const KINDS={
 function dist(root){
   root.innerHTML=`${seg('kd',Object.entries(KINDS).map(([k,x])=>[k,x.n]))}<div class="lab" style="margin-top:14px"><div><p id="t"></p><canvas id="c" role="img" aria-label="ההתפלגות והטווח המסומן"></canvas><p class="row"><span class="lg" style="--c:var(--time)">בתוך הטווח</span><span class="lg" style="--c:var(--mute)">מחוץ לו</span><span class="lg" id="lgn" style="--c:var(--freq)">עקומה נורמלית</span></p></div><div><div id="cs"></div>${ctl('a','מ־',0,60,1,8)}${ctl('b','עד',0,60,1,14)}<p class="read" id="r" aria-live="polite"></p><p id="m"></p></div></div><div id="ask"></div>`;
   const $=$$(root),P=new Plot($('c'),{x:[0,40],y:[0,.2],h:250});let K=KINDS.bin;
-  const draw=()=>{const v=K.c.map(c=>{const e=$('v'+c[0]);$('v'+c[0]+'o').textContent=e.value;return +e.value}),X=K.f(...v),s=sqrt(X.v),lo=max(X.lo,floor(X.m-4*s-1)),hi=min(X.hi,ceil(X.m+(K.no?6:4)*s+1));
+  const draw=()=>{if(K===KINDS.hyp)for(const i of ['vd','vn'])$(i).max=$('vN').value;const v=K.c.map(c=>{const e=$('v'+c[0]);$('v'+c[0]+'o').textContent=e.value;return +e.value}),X=K.f(...v),s=sqrt(X.v),lo=max(X.lo,floor(X.m-4*s-1)),hi=min(X.hi,ceil(X.m+(K.no?6:4)*s+1));
     for(const i of ['a','b']){$(i).min=lo;$(i).max=hi}
     let a=+$('a').value,b=+$('b').value;if(a>b)[a,b]=[b,a];$('ao').textContent=a;$('bo').textContent=b;let m=0;for(let k=lo;k<=hi;k++)m=max(m,X.f(k));P.x=[lo-.8,hi+.8];P.y=[0,m*1.15];const st=max(1,round((hi-lo)/6));P.xt=[];for(let k=lo;k<=hi;k+=st)P.xt.push(k);
     P.begin();const w=max(1.5,min(14,P.w/(hi-lo+2)*.6));for(let k=lo;k<=hi;k++)P.stem(k,X.f(k),k>=a&&k<=b?'--time':'--line',{w,r:0});$('lgn').hidden=!!K.no;if(!K.no&&s>0)P.line(M.gauss(X.m,s),'--freq',{w:2});

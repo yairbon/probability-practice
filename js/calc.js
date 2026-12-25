@@ -110,3 +110,12 @@ export function check(src,f){
   if(f.v&&!c.every(z=>abs(add(z,neg(c[0])))<1e-6)){const d=add(u[0],neg(c[0]));if(u.every((z,i)=>abs(add(add(z,neg(c[i])),neg(d)))<1e-6))return say('ההבדל הוא קבוע. בדקו את האיבר הקבוע.');const q=div(u[0],c[0]);if(same(u,c.map(z=>mul(q,z)),T))return say('התלות במשתנה נכונה, אבל הגורם הקבוע שגוי.')}
   return say(null);
 }
+
+/** How precise a typed number has to be, as words for under the field: empty for formulas and plain integers. */
+export function precision(f){
+  if(f.v)return '';
+  const [z]=vals(parse(f.e,[],false),f),x=z.re;
+  if(!isFinite(x)||x===0||Math.abs(x-Math.round(x))<1e-9)return '';
+  for(let n=2;n<=6;n++)if([n,n+1,n+2,n+3].every(m=>check(x.toLocaleString('en-US',{useGrouping:false,maximumSignificantDigits:m}),f).ok))return `אפשר ביטוי מדויק, או מספר עם ${n} ספרות משמעותיות לפחות.`;
+  return 'כתבו ביטוי מדויק.';
+}

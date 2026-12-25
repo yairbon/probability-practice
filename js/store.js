@@ -3,6 +3,10 @@ import {COURSE} from './course.js';
 // Sites under one GitHub account share an origin, so every key and database carries the course id.
 export const NS=`course.${COURSE.id}.`;
 const KEY=NS+'v1', DAY=864e5, GAPS=[1,3,7,16];
+const SPAN=GAPS.reduce((a,b)=>a+b);
+/** With an exam date closer than the whole schedule, the gaps shrink together, so all reviews fit before it. */
+const plan=(now,gap)=>{const d=S.settings.exam?daysTo(new Date(S.settings.exam+'T00:00'),now):0;return inDays(now,d>0&&d-1<SPAN?Math.max(1,Math.floor(gap*(d-1)/SPAN)):gap)};
+export function setExam(v){setSetting('exam',v);const now=Date.now();for(const e of Object.values(S.errors))if(e.status==='open')e.due=Math.min(e.due,plan(now,GAPS[e.step]??GAPS[0]));save()}
 const fresh=()=>({errors:{},progress:{},steps:{},exams:{},cards:{},path:{},settings:{theme:'auto'}});
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const inDays=(t,n)=>{const d=new Date(t);d.setDate(d.getDate()+n);return d.getTime()};
@@ -21,7 +25,7 @@ export const setSetting=(k,v)=>{S.settings[k]=v;save()};
 export function logError(id,kind,note){
   const now=Date.now(),e=S.errors[id]&&S.errors[id].status==='open'?S.errors[id]:{kinds:[],note:S.errors[id]?.note||'',createdAt:now,count:0};
   if(!e.kinds.includes(kind)) e.kinds.push(kind);
-  S.errors[id]={...e,note:note??e.note,status:'open',step:0,count:e.count+1,due:inDays(now,1),updatedAt:now};save();
+  S.errors[id]={...e,note:note??e.note,status:'open',step:0,count:e.count+1,due:plan(now,1),updatedAt:now};save();
 }
 export function setNote(id,note){const e=S.errors[id];if(e){e.note=note;e.updatedAt=Date.now();save()}}
 export function closeError(id,status='removed'){const e=S.errors[id];if(e){e.status=status;e.updatedAt=Date.now();save()}}
@@ -29,7 +33,7 @@ export function closeError(id,status='removed'){const e=S.errors[id];if(e){e.sta
 export function grade(id,g){
   const now=Date.now(),p=S.progress[id]||{n:0};S.progress[id]={n:p.n+1,last:g,updatedAt:now};
   const e=S.errors[id];
-  if(g==='good'&&e?.status==='open'&&daysTo(e.due,now)<=0){e.step++;e.updatedAt=now;if(e.step>=GAPS.length)e.status='resolved';else e.due=inDays(now,GAPS[e.step])}
+  if(g==='good'&&e?.status==='open'&&daysTo(e.due,now)<=0){e.step++;e.updatedAt=now;if(e.step>=GAPS.length)e.status='resolved';else e.due=plan(now,GAPS[e.step])}
   save();
 }
 /** First attempt of each stage, for the weakness map. A later attempt on another day replaces it. */

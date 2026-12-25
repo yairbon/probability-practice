@@ -11,11 +11,13 @@ export function tapWeek(f,w){
   return {...f,weeks:f.weeks.includes(w)?f.weeks.filter(x=>x!==w):[...f.weeks,w].sort((a,b)=>a-b)};
 }
 export function applyFilter(qs,f,{progress={},errors={}}={}){
-  const has=(l,v)=>!l.length||l.includes(v), norm=s=>s.toLowerCase().replace(/['"׳״’]/g,''),t=norm(f.text.trim());
+  const has=(l,v)=>!l.length||l.includes(v), // Any dash between Hebrew letters is a space, and the words may come in any order.
+    norm=s=>s.toLowerCase().replace(/['"׳״’]/g,'').replace(/([\u05d0-\u05ea])[־–-](?=[\u05d0-\u05ea])/g,'$1 ').replace(/־/g,'-'),t=norm(f.text.trim()),words=t.split(/\s+/),
+    found=h=>h.includes(t)||words.every(w=>h.includes(w));
   return qs.filter(q=>has(f.weeks,q.week)&&has(f.arch,q.exam_archetype)&&has(f.src,q.source.type)
     &&(!f.topics.length||q.topics.some(x=>f.topics.includes(x)))
     &&(!f.high||q.exam_frequency==='high')
     &&(f.status==='all'||(f.status==='new'?!progress[q.id]:errors[q.id]?.status==='open'))
-    &&(!t||norm(q.title+' '+q.source.label+' '+q.body+' '+q.id).includes(t)))
+    &&(!t||found(norm(q.title+' '+q.source.label+' '+q.body+' '+q.id+' '+(q.find||'')))))
    .sort((a,b)=>f.high?(b.exam_count-a.exam_count||a.week-b.week):(a.week-b.week||b.exam_count-a.exam_count)||a.id.localeCompare(b.id));
 }

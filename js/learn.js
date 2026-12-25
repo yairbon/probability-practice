@@ -4,6 +4,7 @@ import * as S from './store.js';
 import {rich,para,esc,fitMath,tex} from './math.js';
 import {fig} from './fig.js';
 import {PHI,tOf} from './prob.js';
+import {check,parse,toTex,precision} from './calc.js';
 const HEB='אבגדהו';
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
@@ -179,6 +180,9 @@ function mixPick(c,fresh){
 const pt=(r,q)=>q.points,asIn=(q,r)=>q.var?.[r]?{...q,fig:null,note:null,check:null,solution:[],...q.var[r]}:q;
 // Question numbers in exams[].extra were not asked of everyone, so they are not part of the grade.
 export const examQs=(qs,e,extra=false)=>qs.flatMap(q=>q.source.exam===e.id?[[q.id,q]]:(q.also_in||[]).filter(r=>r.startsWith(e.id+'-')).map(r=>[r,asIn(q,r)])).filter(([r])=>(e.extra||[]).includes(r.split('-')[1].match(/^(\d+|b)/)[0])===extra).sort((a,b)=>a[0].localeCompare(b[0],'en',{numeric:true}));
+/** After the exam: the final numbers from the page can be checked before the reader gives the points. */
+const typed=(r,q)=>{if(!q.check?.length)return '';const a=X.ans?.[r]||[],res=X.res?.[r]||[],done=res.filter(x=>x?.ok).length;
+  return `<div class="ans"><h3>בדיקת התשובות שלי</h3><p class="mute">הקלידו את מה שיצא על הדף. הבדיקה לא קובעת ניקוד, רק עוזרת לתת אותו.</p>${q.check.map((f,i)=>{const x=res[i],p=precision(f);return `<div class="af ${x?x.ok?'ok':'bad':''}"><label class="box" for="x${r}${i}">${rich(f.l)}</label><input id="x${r}${i}" data-x="${r}" data-i="${i}" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(a[i]||'')}">${p?`<p class="mute prec">${p}</p>`:''}${x?.tex?`<div class="prev"><span class="md" dir="ltr">${tex(x.tex,true)}</span></div>`:''}${x?x.ok?'<div class="fb"><b>נכון.</b></div>':x.bad?`<div class="fb"><b>אי אפשר לקרוא את התשובה.</b> ${esc(x.bad)}</div>`:`<div class="fb box"><b>לא מתאים.</b> ${rich(x.hint||'השוו את הדרך לפתרון המלא.')}</div>`:''}</div>`}).join('')}<button class="btn" data-xc="${r}">בדיקה</button>${res.length?`<p class="mute">${done} מתוך ${q.check.length} נכונים.</p>`:''}</div>`};
 export function exam(c,id){
   C=c;
   const {view}=c;
@@ -195,14 +199,16 @@ export function exam(c,id){
   const head=()=>{const left=rest(),got=l.reduce((a,x)=>a+(pts(x)||0),0);return `<section class="panel ${left?'':'tm'}" id="sum"><h1>${got} מתוך ${sum}</h1><p>${left?`${left===1?'נשאר חלק אחד':`נשארו ${left} חלקים`} בלי ניקוד. פתחו את הפתרון, השוו לדף שלכם ובחרו כמה קיבלתם.`:'הניקוד נשמר. סעיפים שלא קיבלו ניקוד מלא נכנסו לבנק הטעויות.'}</p>${X.look?`<p class="mute">${(n=>n===1?'נעזרתם באינטואיציה בשאלה אחת.':`נעזרתם באינטואיציה ב־${n} שאלות.`)(Object.keys(X.look).length)}</p>`:''}</section>`};
   view.innerHTML=`<div class="clock" id="clock"><b>${esc(name)}</b><span id="tm" dir="ltr"></span></div>${X.done?head():''}
   ${l.map(([r,q])=>`<section class="panel ${c.side(q.exam_archetype)}"><div class="bar"><h2>שאלה ${num(r)}</h2><b>${pt(r,q)} נקודות, כ־${Math.round(X.min*pt(r,q)/sum)} דקות</b></div><div class="box">${rich(q.body)}</div>${q.mc?mc(r,q):''}<button class="btn text" data-why="${r}">אינטואיציה</button>
-   ${X.done?`<details class="sol" ${X.op===r?'open':''} data-op="${r}"><summary>הפתרון המלא</summary>${solution(q)}</details>${q.mc?'':`<h3>כמה נקודות?</h3><div class="grade five">${[0,.25,.5,.75,1].map(k=>{const v=Math.round(pt(r,q)*k*2)/2;return `<button class="btn ${X.pt[r]===v?'main':''}" data-r="${r}" data-p="${v}">${v}</button>`}).join('')}</div>`}`:''}</section>`).join('')}
+   ${X.done?`<details class="sol" ${X.op===r?'open':''} data-op="${r}"><summary>הפתרון המלא</summary>${solution(q)}</details>${q.mc?'':`${typed(r,q)}<h3>כמה נקודות?</h3><div class="grade five">${[0,.25,.5,.75,1].map(k=>{const v=Math.round(pt(r,q)*k*2)/2;return `<button class="btn ${X.pt[r]===v?'main':''}" data-r="${r}" data-p="${v}">${v}</button>`}).join('')}</div>`}`:''}</section>`).join('')}
   <div class="go">${X.done?`<button class="btn main" data-close>${rest()?'סגירה בלי שמירה':'סיום'}</button>`:'<button class="btn text" data-sheet>נוסחאות</button><button class="btn main" data-end>סיימתי, לפתרונות</button><button class="btn" data-quit>ביטול</button>'}</div>`;
   const clock=()=>{const e=document.querySelector('#tm');if(!e||!X)return stopTick();const s=X.done?0:X.start+X.min*6e4-Date.now(),a=Math.abs(s)/1e3|0;e.textContent=X.done?'':`${s<0?'+':''}${a/3600|0}:${String((a/60|0)%60).padStart(2,'0')}:${String(a%60).padStart(2,'0')}`;e.className=s<0?'late':''};
   stopTick();clock();if(!X.done)tick=setInterval(clock,1000);
   view.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;let top=false;
     if('sheet' in d)return c.help('sheet');
     if(d.why){if(!X.done){(X.look??={})[d.why]=1;keepX()}return c.pane('אינטואיציה',intuition(c,l.find(x=>x[0]===d.why)[1]))}
-    if(!X)return exam(c,id);if(d.i){if(X.done)return;X.mc[d.r]=+d.i}
+    if(!X)return exam(c,id);
+    if(d.xc){const q=l.find(x=>x[0]===d.xc)[1];((X.res??={})[d.xc]=q.check.map((f,i)=>{const s=X.ans?.[d.xc]?.[i];if(!s?.trim())return null;try{return check(s,f)}catch(e){return {ok:false,bad:e.message}}}));keepX();const y=scrollY;exam(c,id);fitMath(view);scrollTo(0,y);view.querySelector(`[data-xc="${d.xc}"]`)?.focus({preventScroll:true});return}
+    if(d.i){if(X.done)return;X.mc[d.r]=+d.i}
     else if(d.p!=null){X.pt[d.r]=+d.p;if(l.every(([r,q])=>q.mc||X.pt[r]!=null)){const s=l.reduce((a,x)=>a+pts(x),0);
       // Changing a score later corrects this attempt; it is not a new one.
       if(!X.log){X.log={};X.best=S.state().exams[id]?.best||0;X.had=l.map(x=>x[1].id).filter(i=>S.state().errors[i]?.status==='open');S.saveExam(id,s,sum)}else S.saveExam(id,s,sum,X.best);
@@ -215,6 +221,7 @@ export function exam(c,id){
     if(d.p!=null){for(const x of b.parentNode.children)x.classList.toggle('main',x===b);const t=document.createElement('div');t.innerHTML=head();view.querySelector('#sum').replaceWith(t.firstElementChild);const z=view.querySelector('[data-close]');delete z.dataset.sure;z.textContent=rest()?'סגירה בלי שמירה':'סיום';return}
     const y=scrollY;exam(c,id);fitMath(view);scrollTo(0,top?0:y);if(!e.detail)(d.r?view.querySelector(`[data-r="${d.r}"]${d.i?`[data-i="${d.i}"]`:`[data-p="${d.p}"]`}`):view)?.focus({preventScroll:true})};
   for(const t of view.querySelectorAll('details'))t.ontoggle=()=>{fitMath(t);if(t.open&&t.dataset.op)X.op=t.dataset.op};
+  for(const e of view.querySelectorAll('[data-x]'))e.oninput=()=>{const {x,i}=e.dataset;((X.ans??={})[x]??=[])[i]=e.value;keepX()};
 }
 function examList(c){
   const E=S.state().exams;

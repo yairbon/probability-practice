@@ -4,7 +4,7 @@ export const COURSE={
  "name": "מבוא להסתברות וסטטיסטיקה",
  "weeks": 12,
  "est": [],
- "exams": 10,
+ "exams": 12,
  "sources": {
   "exam": "בחינות",
   "lecture": "הרצאות",

@@ -173,7 +173,7 @@ let tick;export const stopTick=()=>clearInterval(tick);
 function mixPick(c,fresh){
   const has=S.state().settings.mix,l=!fresh&&Array.isArray(has)?has.map(i=>c.byId[i]).filter(Boolean):[];
   if(l.length!==3){l.length=0;const P=S.state().progress,used=new Set();
-    for(const n of ['1','2','3']){const all=c.qs.filter(q=>q.source.exam&&q.id===`${q.source.exam}-${n}`&&!used.has(q.source.exam)),left=all.filter(q=>!P[q.id]),from=left.length?left:all,q=from[Math.random()*from.length|0];if(!q)return null;used.add(q.source.exam);l.push(q)}
+    for(const n of ['1','2','3']){const all=c.qs.filter(q=>q.source.exam&&!c.topics.exams.find(e=>e.id===q.source.exam)?.four&&q.id===`${q.source.exam}-${n}`&&!used.has(q.source.exam)),left=all.filter(q=>!P[q.id]),from=left.length?left:all,q=from[Math.random()*from.length|0];if(!q)return null;used.add(q.source.exam);l.push(q)}
     S.setSetting('mix',l.map(q=>q.id))}
   return l.map(q=>[q.id,q]);
 }
@@ -225,7 +225,7 @@ export function exam(c,id){
 }
 function examList(c){
   const E=S.state().exams;
-  c.view.innerHTML=`<h1>תרגול</h1>${modes('exam')}<p>${c.topics.exams.length===1?'בחינה אחת':`${c.topics.exams.length} בחינות`} מהקורס, עם הניקוד ועם שעון.${c.topics.exams.length>3?' כדאי לשמור את שתי האחרונות לשבוע שלפני הבחינה.':''}</p><div class="exams"><a class="panel fr" href="#/exam/mix"><h2>בחינה מעורבת</h2><p class="mute">שאלה 1, 2 ו־3 אמיתיות, כל אחת ממועד אחר, לפי המבנה הקבוע של הבחינה.</p>${X?.id==='mix'?'<b>פתוחה, להמשיך</b>':E.mix?`<b>הציון האחרון: ${E.mix.score} מתוך ${E.mix.of}</b>`:''}</a>${[...c.topics.exams].reverse().map(e=>{const l=examQs(c.qs,e),r=E[e.id];return `<a class="panel ${X?.id===e.id?'fr':'tm'}" href="#/exam/${e.id}"><h2>${esc(e.label)}</h2><span class="mute">${l.length} חלקים לניקוד</span>${X?.id===e.id?'<b>פתוחה, להמשיך</b>':r?`<b>${r.score} מתוך ${r.of}</b>${r.n>1?`<span class="mute"> הטוב ביותר: ${r.best}</span>`:''}`:'<span class="mute">עוד לא נפתרה</span>'}</a>`}).join('')}</div>`;c.view.className='wide';c.view.onclick=null;
+  c.view.innerHTML=`<h1>תרגול</h1>${modes('exam')}<p>${c.topics.exams.length===1?'בחינה אחת':`${c.topics.exams.length} בחינות`} מהקורס, עם הניקוד ועם שעון.${c.topics.exams.length>3?' כדאי לשמור את שתי האחרונות לשבוע שלפני הבחינה.':''}</p><div class="exams"><a class="panel fr" href="#/exam/mix"><h2>בחינה מעורבת</h2><p class="mute">שאלה 1, 2 ו־3 אמיתיות, כל אחת ממועד אחר, לפי המבנה של שלוש שאלות (מועדי סמסטר ב).</p>${X?.id==='mix'?'<b>פתוחה, להמשיך</b>':E.mix?`<b>הציון האחרון: ${E.mix.score} מתוך ${E.mix.of}</b>`:''}</a>${[...c.topics.exams].reverse().map(e=>{const l=examQs(c.qs,e),r=E[e.id];return `<a class="panel ${X?.id===e.id?'fr':'tm'}" href="#/exam/${e.id}"><h2>${esc(e.label)}</h2><span class="mute">${l.length} חלקים לניקוד</span>${X?.id===e.id?'<b>פתוחה, להמשיך</b>':r?`<b>${r.score} מתוך ${r.of}</b>${r.n>1?`<span class="mute"> הטוב ביותר: ${r.best}</span>`:''}`:'<span class="mute">עוד לא נפתרה</span>'}</a>`}).join('')}</div>`;c.view.className='wide';c.view.onclick=null;
 }
 /** Steps with their elaboration, the figure and the final answer. */
 export const steps=(q,n=99,det=true)=>q.solution.slice(0,n).map((s,i)=>`<li class="box"><div>${para(s)}</div>${det&&q.detail?.[i]?`<div class="det"><b>איך ולמה</b>${para(q.detail[i])}</div>`:''}</li>`).join('');
